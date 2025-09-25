@@ -1,0 +1,52 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app_db
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=5
+        ports:
+          - 3306:3306
+
+      rabbitmq:
+        image: rabbitmq:3-management
+        ports:
+          - 5672:5672
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.3
+          extensions: mbstring, pdo_mysql, intl, zip
+          tools: composer:v2
+      - name: Install dependencies
+        run: composer install --no-progress --no-suggest --prefer-dist
+      - name: Wait for services
+        run: |
+          for i in `seq 1 30`; do nc -z localhost 3306 && nc -z localhost 5672 && break || sleep 2; done
+      - name: Setup Database
+        env:
+          DATABASE_URL: "mysql://root:root@127.0.0.1:3306/app_db"
+        run: |
+          php bin/console doctrine:database:create --if-not-exists
+          php bin/console doctrine:schema:update --force
+      - name: Static analysis (PHPStan)
+        run: vendor/bin/phpstan analyse -c phpstan.neon --no-progress
+      - name: CS check
+        run: vendor/bin/phpcs --standard=PSR12 src
+      - name: Run tests
+        env:
+          DATABASE_URL: "mysql://root:root@127.0.0.1:3306/app_db"
+          MESSENGER_TRANSPORT_DSN: "amqp://guest:guest@127.0.0.1:5672/%2f/messages"
+        run: vendor/bin/phpunit --testsuite default

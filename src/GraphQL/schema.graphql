@@ -1,0 +1,11 @@
+type Order {
+  id: ID!
+  status: String!
+  items: JSON!
+  createdAt: String!
+}
+
+type Query {
+  order(id: ID!): Order
+  orders(status: String, limit: Int = 25): [Order!]!
+}

@@ -1,0 +1,23 @@
+security:
+  password_hashers:
+    Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+  providers:
+    in_memory:
+      memory:
+        users:
+          admin:
+            password: '$2y$13$uL0wbNrlRCeSOrS5F3ZV9OR7vU2m6/8QReyFfGwYPyGeQ6b9L7kQG' # "adminpass"
+            roles: ['ROLE_ADMIN']
+          user:
+            password: '$2y$13$0r7wEM7uXoFZ3.0QyNsd1OlbbCd14UIpzV9T7yNk9ySoYFm1slHzi' # "userpass"
+            roles: ['ROLE_USER']
+
+  firewalls:
+    main:
+      lazy: true
+      provider: in_memory
+      http_basic: ~   # simple auth for demo (curl with -u)
+
+  access_control:
+    - { path: ^/orders, roles: ROLE_USER }

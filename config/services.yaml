@@ -1,0 +1,7 @@
+# config/services.yaml
+services:
+  App\GraphQL\OrderResolver:
+    tags: ['overblog_graphql.query_resolver'] # tag name may differ by chosen bundle
+App\EventListener\ExceptionListener:
+  tags:
+    - { name: kernel.event_listener, event: kernel.exception }
